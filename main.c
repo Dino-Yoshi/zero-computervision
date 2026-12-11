@@ -1,6 +1,7 @@
 #include <wayland-client.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 // remove registry
 static void registry_handle_global_remove(void *data, struct wl_registry *registry, uint32_t name){
@@ -8,13 +9,25 @@ static void registry_handle_global_remove(void *data, struct wl_registry *regist
 }
 // add registry
 static void registry_handle_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version){
-    printf("interface: '%s', version: %d, name: %d\n", interface, version, name);
+    
+    char *wantedStr = "wl_output";
+    struct wl_output *monitorBind = NULL;
+
+    if (strcmp(interface, wantedStr) == 0) {
+        printf("interface: '%s', version: %d, name: %d\n", interface, version, name);
+
+        monitorBind = wl_registry_bind(registry, name, &wl_output_interface, version); // get the monitor
+
+        printf("monitor: '%p'", monitorBind); // print the monitor
+    }
 }
 // registry stuff
 static const struct wl_registry_listener registry_listener = {
     .global = registry_handle_global,
     .global_remove = registry_handle_global_remove,
 };
+
+
 
 int main(int argc, char *argv[]){
     // helper function from way-land cli
