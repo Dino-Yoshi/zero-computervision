@@ -1,5 +1,5 @@
 *.o
-tmp.txt
+*.tmp
 build/
 vision
 
