@@ -3,6 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 
+// globals
+static struct wl_output *monitors[2];
+static int monitorCount = 0;
+
+
 // remove registry
 static void registry_handle_global_remove(void *data, struct wl_registry *registry, uint32_t name){
     // blank
@@ -10,16 +15,25 @@ static void registry_handle_global_remove(void *data, struct wl_registry *regist
 // add registry
 static void registry_handle_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version){
     
-    char *wantedStr = "wl_output";
-    struct wl_output *monitorBind = NULL;
-
+    char *wantedStr = "wl_output"; // what specific interface do we want, the monitors.
+    struct wl_output *monitorBind = NULL; // pointer of type struct wl_output
+    //
     if (strcmp(interface, wantedStr) == 0) {
         printf("interface: '%s', version: %d, name: %d\n", interface, version, name);
 
-        monitorBind = wl_registry_bind(registry, name, &wl_output_interface, version); // get the monitor
 
-        printf("monitor: '%p'", monitorBind); // print the monitor
+
+        // is the array empty
+        if (sizeof(monitors)/sizeof(monitors[0]) > monitorCount){
+
+            monitorBind = wl_registry_bind(registry, name, &wl_output_interface, version); // get the monitor
+            monitors[monitorCount] = monitorBind; // add item
+            monitorCount++; // increment our index counter
+        }
+
     }
+
+    
 }
 // registry stuff
 static const struct wl_registry_listener registry_listener = {
@@ -47,6 +61,12 @@ int main(int argc, char *argv[]){
     struct wl_registry *registry = wl_display_get_registry(display); 
     wl_registry_add_listener(registry, &registry_listener, NULL);
     wl_display_roundtrip(display);
+
+    // print our monitors
+    for(int i = 0; i < monitorCount; i++){
+        printf("monitor: '%p'\n", (void*)monitors[i]);
+        wl_output_release(monitors[i]); 
+    }
 
 
 
