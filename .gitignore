@@ -1,0 +1,5 @@
+*.o
+tmp.txt
+build/
+vision
+
