@@ -41,6 +41,60 @@ static const struct wl_registry_listener registry_listener = {
     .global_remove = registry_handle_global_remove,
 };
 
+// handling the display name
+static void output_handle_name(void *data, struct wl_output *output, const char *name){
+    printf("monitor:%s\n", name);
+}
+
+// handling the geometry
+static void output_handle_geometry(void *data, struct wl_output *output, int32_t x,
+                                   int32_t y,
+                                   int32_t physical_width,
+                                   int32_t physical_height,
+                                   int32_t subpixel,
+                                   const char *make,
+                                   const char *model,
+                                   int32_t transform){
+    printf("width: %d", physical_width);
+    printf("height: %d", physical_height);
+}
+
+// handling the mode
+static void output_handle_mode(void *data, struct wl_output *output,
+                               uint32_t flags,
+                               int32_t width,
+                               int32_t height,
+                               int32_t refresh){
+    // blank intentionally for now
+}
+
+// handling the 'done'
+static void output_handle_done(void * data, struct wl_output *wl_output){
+    // blank
+}
+
+// handling the scale
+static void output_handle_scale(void *data, struct wl_output *wl_output,
+                                int32_t factor){
+    printf("factor: %d", factor);
+}
+
+// handling the desc
+static void output_handle_description(void *data, struct wl_output *wl_output,
+                                const char *description){
+    printf("desc: %s", description);
+}
+
+// monitor listener
+static const struct wl_output_listener output_listener = {
+    .geometry = output_handle_geometry,
+    .mode = output_handle_mode,
+    .done = output_handle_done,
+    .scale = output_handle_scale,
+    .name = output_handle_name,
+    .description = output_handle_description
+};
+
 
 
 int main(int argc, char *argv[]){
@@ -62,9 +116,15 @@ int main(int argc, char *argv[]){
     wl_registry_add_listener(registry, &registry_listener, NULL);
     wl_display_roundtrip(display);
 
-    // print our monitors
+    // assign our monitors to use them for something after this loop executes
     for(int i = 0; i < monitorCount; i++){
-        printf("monitor: '%p'\n", (void*)monitors[i]);
+        wl_output_add_listener(monitors[i], &output_listener, NULL);
+    }
+
+    wl_display_roundtrip(display); 
+    
+    // release our monitors when we're done with them.
+    for(int i = 0; i < monitorCount; i++){
         wl_output_release(monitors[i]); 
     }
 
