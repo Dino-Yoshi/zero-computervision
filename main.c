@@ -181,6 +181,7 @@ int main(int argc, char *argv[]){
     // print if non null to see what it was
     if(captureSource != NULL){
         printf("\nCaptured Source: %p", captureSource);
+        printf("\nCapture Source Created.");
     }
 
     
@@ -197,6 +198,9 @@ int main(int argc, char *argv[]){
     }
     if(captureManager != NULL){
         ext_image_copy_capture_manager_v1_destroy(captureManager);
+    }
+    if(sourceCapture != NULL){
+        ext_image_capture_source_v1_destory(captureSource);
     }
 
     // display the monitor and exit.
