@@ -2,11 +2,19 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "protocols/ext-image-capture-source.h"
+#include "protocols/ext-image-copy-capture.h"
+
 
 // globals
 static struct wl_output *monitors[2];
 static struct wl_output *selectedMonitor = NULL;
 static int monitorCount = 0;
+
+// monitor to capture
+static struct ext_output_image_capture_source_manager_v1 *sourceManager = NULL;
+// screen capture session
+static struct ext_image_copy_capture_manager_v1 *captureManager = NULL;
 
 
 // remove registry
@@ -32,6 +40,23 @@ static void registry_handle_global(void *data, struct wl_registry *registry, uin
             monitorCount++; // increment our index counter
         }
 
+    }
+
+    // handle sourceMan
+    
+    if (strcmp(interface, "ext_output_image_capture_source_manager_v1") == 0){
+        sourceManager = wl_registry_bind(registry, name,
+                                         &ext_output_image_capture_source_manager_v1_interface,
+                                         1);
+    }
+
+    
+
+    // handle captureMan
+    if (strcmp(interface, "ext_image_copy_capture_manager_v1") == 0){
+        captureManager = wl_registry_bind(registry, name,
+                                          &ext_image_copy_capture_manager_v1_interface,
+                                          1);
     }
 
     
@@ -120,6 +145,15 @@ int main(int argc, char *argv[]){
     struct wl_registry *registry = wl_display_get_registry(display); 
     wl_registry_add_listener(registry, &registry_listener, NULL);
     wl_display_roundtrip(display);
+    
+    // detect if the managers for each were found.
+    if(sourceManager != NULL){
+        printf("SourceManager: Bound.");
+    }
+
+    if(captureManager != NULL){
+        printf("CaptureManager: Bound.");
+    }
 
     // assign our monitors to use them for something after this loop executes
     for(int i = 0; i < monitorCount; i++){
@@ -135,8 +169,16 @@ int main(int argc, char *argv[]){
     for(int i = 0; i < monitorCount; i++){
         wl_output_release(monitors[i]); 
     }
+    
+    // release the hold on the capture/source.
+    //
+    if(sourceManager != NULL){
 
-
+        ext_output_image_capture_source_manager_v1_destroy(sourceManager);
+    }
+    if(captureManager != NULL){
+        ext_image_copy_capture_manager_v1_destroy(captureManager);
+    }
 
     // display the monitor and exit.
     wl_display_disconnect(display);
