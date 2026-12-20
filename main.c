@@ -19,7 +19,8 @@ static struct ext_image_copy_capture_manager_v1 *captureManager = NULL;
 // capture Sourcee
 static struct ext_image_capture_source_v1 *captureSource = NULL;
 
-
+// capture the session
+static struct ext_image_copy_capture_session_v1 *captureSession = NULL;
 
 
 // remove registry
@@ -178,10 +179,28 @@ int main(int argc, char *argv[]){
         selectedMonitor);
     }
 
+    wl_display_roundtrip(display);
+
     // print if non null to see what it was
     if(captureSource != NULL){
         printf("\nCaptured Source: %p", captureSource);
         printf("\nCapture Source Created.");
+    }
+
+    // init capture Sesh, attempt to
+    if(captureSource != NULL && captureManager != NULL){
+        captureSession = ext_image_copy_capture_manager_v1_create_session(
+            captureManager,
+            captureSource,
+            0);
+
+    }
+
+    // determine if detected
+    if(captureSession != NULL){
+        printf("\nCaptured Session: %p", captureSession);
+        printf("\nCapture Session Created.");
+         
     }
 
     
@@ -191,7 +210,7 @@ int main(int argc, char *argv[]){
     }
     
     // release the hold on the capture/source.
-    //
+    // destroy/clean up
     if(sourceManager != NULL){
 
         ext_output_image_capture_source_manager_v1_destroy(sourceManager);
@@ -201,6 +220,9 @@ int main(int argc, char *argv[]){
     }
     if(captureSource != NULL){
         ext_image_capture_source_v1_destroy(captureSource);
+    }
+    if(captureSession != NULL){
+        ext_image_copy_capture_session_v1_destroy(captureSession);
     }
 
     // display the monitor and exit.
