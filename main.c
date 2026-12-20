@@ -16,6 +16,11 @@ static struct ext_output_image_capture_source_manager_v1 *sourceManager = NULL;
 // screen capture session
 static struct ext_image_copy_capture_manager_v1 *captureManager = NULL;
 
+// capture Sourcee
+static ext_image_capture_source_v1 *captureSource = NULL;
+
+
+
 
 // remove registry
 static void registry_handle_global_remove(void *data, struct wl_registry *registry, uint32_t name){
@@ -28,7 +33,7 @@ static void registry_handle_global(void *data, struct wl_registry *registry, uin
     struct wl_output *monitorBind = NULL; // pointer of type struct wl_output
     //
     if (strcmp(interface, wantedStr) == 0) {
-        printf("interface: '%s', version: %d, name: %d\n", interface, version, name);
+        printf("\ninterface: '%s', version: %d, name: %d\n", interface, version, name);
 
 
 
@@ -85,8 +90,8 @@ static void output_handle_geometry(void *data, struct wl_output *output, int32_t
                                    const char *make,
                                    const char *model,
                                    int32_t transform){
-    printf("width: %d", physical_width);
-    printf("height: %d", physical_height);
+    printf("\nwidth: %d", physical_width);
+    printf("\nheight: %d", physical_height);
 }
 
 // handling the mode
@@ -106,13 +111,13 @@ static void output_handle_done(void * data, struct wl_output *wl_output){
 // handling the scale
 static void output_handle_scale(void *data, struct wl_output *wl_output,
                                 int32_t factor){
-    printf("factor: %d", factor);
+    printf("\nfactor: %d", factor);
 }
 
 // handling the desc
 static void output_handle_description(void *data, struct wl_output *wl_output,
                                 const char *description){
-    printf("desc: %s", description);
+    printf("\ndesc: %s", description);
 }
 
 // monitor listener
@@ -148,22 +153,36 @@ int main(int argc, char *argv[]){
     
     // detect if the managers for each were found.
     if(sourceManager != NULL){
-        printf("SourceManager: Bound.");
+        printf("SourceManager: Bound.\n");
     }
 
     if(captureManager != NULL){
-        printf("CaptureManager: Bound.");
+        printf("CaptureManager: Bound.\n");
     }
 
     // assign our monitors to use them for something after this loop executes
     for(int i = 0; i < monitorCount; i++){
         wl_output_add_listener(monitors[i], &output_listener, NULL);
     }
-
+    
+    // confirm the monitor selection is DP-1
     wl_display_roundtrip(display); 
     if(selectedMonitor != NULL){
-        printf("Selected monitor: DP-1");
+        printf("Selected monitor: DP-1\n");
     }
+
+    // create the source cap, if sourceMan and selMon are non null
+    if(selectedMonitor != NULL && sourceManager != NULL){
+        captureSource = ext_output_image_capture_source_manager_v1_create_source(
+        sourceManager,
+        selectedMonitor);
+    }
+
+    // print if non null to see what it was
+    if(captureSource != NULL){
+        printf("\nCaptured Source: %p", captureSource);
+    }
+
     
     // release our monitors when we're done with them.
     for(int i = 0; i < monitorCount; i++){
