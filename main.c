@@ -5,6 +5,7 @@
 
 // globals
 static struct wl_output *monitors[2];
+static struct wl_output *selectedMonitor = NULL;
 static int monitorCount = 0;
 
 
@@ -44,6 +45,10 @@ static const struct wl_registry_listener registry_listener = {
 // handling the display name
 static void output_handle_name(void *data, struct wl_output *output, const char *name){
     printf("monitor:%s\n", name);
+
+    if (strcmp(name, "DP-1") == 0){ // looking for the monitor to use for our agent.
+        selectedMonitor = output;
+    }
 }
 
 // handling the geometry
@@ -122,6 +127,9 @@ int main(int argc, char *argv[]){
     }
 
     wl_display_roundtrip(display); 
+    if(selectedMonitor != NULL){
+        printf("Selected monitor: DP-1");
+    }
     
     // release our monitors when we're done with them.
     for(int i = 0; i < monitorCount; i++){
