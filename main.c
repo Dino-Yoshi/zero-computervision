@@ -17,7 +17,7 @@ static struct ext_output_image_capture_source_manager_v1 *sourceManager = NULL;
 static struct ext_image_copy_capture_manager_v1 *captureManager = NULL;
 
 // capture Sourcee
-static ext_image_capture_source_v1 *captureSource = NULL;
+static struct ext_image_capture_source_v1 *captureSource = NULL;
 
 
 
@@ -199,8 +199,8 @@ int main(int argc, char *argv[]){
     if(captureManager != NULL){
         ext_image_copy_capture_manager_v1_destroy(captureManager);
     }
-    if(sourceCapture != NULL){
-        ext_image_capture_source_v1_destory(captureSource);
+    if(captureSource != NULL){
+        ext_image_capture_source_v1_destroy(captureSource);
     }
 
     // display the monitor and exit.
