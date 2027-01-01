@@ -139,14 +139,14 @@ static void session_handle_buffer_size(
     uint32_t width,
     uint32_t height
 ){
-    printf("Buffer width: %u", width);
-    printf("Buffer height: %u", height);
+    printf("\nBuffer width: %u", width);
+    printf("\nBuffer height: %u", height);
 }
 // format for memory buffers
 static void session_handle_shm_format(void *data,
                                     struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1,
                                     uint32_t format){
-    printf("Format: %u", format);
+    printf("\nFormat: %u", format);
 }
 
 // handle device buffers
@@ -167,13 +167,13 @@ void session_handle_dmabuf_format(void *data,
 // all constraints sent
 void session_handle_done(void *data,
 		     struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
-    printf("Buffer reqs recieved.");
+    printf("\nBuffer reqs recieved.");
 }
 
 
 void session_handle_stopped(void *data,
 			struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
-    printf("Capture session stopped.");
+    printf("\nCapture session stopped.");
 }
 
 // info from monitors struct
@@ -255,7 +255,12 @@ int main(int argc, char *argv[]){
     if(captureSession != NULL){
         printf("\nCaptured Session: %p", captureSession);
         printf("\nCapture Session Created.");
-         
+        ext_image_copy_capture_session_v1_add_listener(captureSession, &session_listener, NULL); 
+    }
+    
+
+    if(wl_display_roundtrip(display) == -1){
+        printf("\nComms Err.");
     }
 
     
@@ -273,12 +278,13 @@ int main(int argc, char *argv[]){
     if(captureManager != NULL){
         ext_image_copy_capture_manager_v1_destroy(captureManager);
     }
-    if(captureSource != NULL){
-        ext_image_capture_source_v1_destroy(captureSource);
-    }
     if(captureSession != NULL){
         ext_image_copy_capture_session_v1_destroy(captureSession);
     }
+    if(captureSource != NULL){
+        ext_image_capture_source_v1_destroy(captureSource);
+    }
+    
 
     // display the monitor and exit.
     wl_display_disconnect(display);
