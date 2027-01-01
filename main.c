@@ -1,9 +1,12 @@
+define _GNU_SOURCE
 #include <wayland-client.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include "protocols/ext-image-capture-source.h"
 #include "protocols/ext-image-copy-capture.h"
+#include <sys/mman.h>
+#include <unistd.h>
 
 
 // globals
@@ -31,11 +34,6 @@ static struct ext_image_copy_capture_session_v1 *captureSession = NULL;
 
 // remove registry
 static void registry_handle_global_remove(void *data, struct wl_registry *registry, uint32_t name){
-    // does this have access to wayland shared mem
-    if (strcmp(interface, "wl_shm") == 0) {
-        shm = wl_registry_bind(registry, name,
-                            &wl_shm_interface, 1);
-    }
 }
 // add registry
 static void registry_handle_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version){
@@ -55,6 +53,7 @@ static void registry_handle_global(void *data, struct wl_registry *registry, uin
             monitors[monitorCount] = monitorBind; // add item
             monitorCount++; // increment our index counter
         }
+        
 
     }
 
@@ -75,7 +74,12 @@ static void registry_handle_global(void *data, struct wl_registry *registry, uin
                                           1);
     }
 
-    
+    // does this have access to wayland shared mem
+    if (strcmp(interface, "wl_shm") == 0) {
+        shm = wl_registry_bind(registry, name,
+                        &wl_shm_interface, 1);
+    }
+
 }
 // registry stuff
 static const struct wl_registry_listener registry_listener = {
@@ -183,12 +187,14 @@ void session_handle_dmabuf_format(void *data,
 void session_handle_done(void *data,
 		     struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
     printf("\nBuffer reqs recieved.");
+    bufferReady = 1;
 }
 
 
 void session_handle_stopped(void *data,
 			struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
     printf("\nCapture session stopped.");
+    bufferReady = 0;
 }
 
 // info from monitors struct
@@ -273,10 +279,56 @@ int main(int argc, char *argv[]){
         ext_image_copy_capture_session_v1_add_listener(captureSession, &session_listener, NULL); 
     }
     
-
+    // ensure no communication issue regarding displays has occurred from any of the above ops
     if(wl_display_roundtrip(display) == -1){
         printf("\nComms Err.");
     }
+
+    // test prereqs
+    //
+    if(shm != NULL && bufferReady && formatSupported && bufferWidth > 0 && bufferHeight > 0){
+        uint64_t bytesPerPixel = 4;
+        uint64_t stride = bufferWidth * bytesPerPixel;
+        uint64_t bufferSize;
+        if(stride <= INT32_MAX){
+            bufferSize = stride * bufferHeight;
+            if(bufferSize <= INT32_MAX){
+                printf("\nstride: %lu", stride);
+                printf("\nbufferSize: %lu", bufferSize);
+
+                // map the pixels to specific memory addresses 
+                int fd = memfd_create("zero-vision", MFD_CLOEXEC);
+
+                // verify fd loaded properly
+                if(fd != -1){
+
+                    // verify ftruncate loaded properly
+                    if(ftruncate(fd, bufferSize) == 0){
+
+                        // find start and map pixels to mem
+                        void * pixels = mmap(NULL, bufferSize,
+                                             PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+                        if(pixels == MAP_FAILED){
+                            perror("\nmmap failed");
+                        } else{
+                            printf("\npixels: %p", pixels);
+                            munmap(pixels,bufferSize);
+                        }
+
+                    }
+                    close(fd);
+                }
+
+        }
+
+        
+        }
+        else{
+            printf("\nstride or bufferSize exceeded 32b limit");
+        }
+    }
+
+
 
     
     // release our monitors when we're done with them.
