@@ -131,6 +131,7 @@ static const struct wl_output_listener output_listener = {
     .description = output_handle_description
 };
 
+//
 // getting info from windows
 static void session_handle_buffer_size(
     void *data,
@@ -174,6 +175,18 @@ void session_handle_stopped(void *data,
 			struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
     printf("Capture session stopped.");
 }
+
+// info from monitors struct
+
+static const struct ext_image_copy_capture_session_v1_listener session_listener = {
+    .buffer_size = session_handle_buffer_size,
+    .shm_format = session_handle_shm_format,
+    .dmabuf_device = session_handle_dmabuf_device,
+    .dmabuf_format = session_handle_dmabuf_format,
+    .done = session_handle_done,
+    .stopped = session_handle_stopped
+};
+
 
 int main(int argc, char *argv[]){
     // helper function from way-land cli
