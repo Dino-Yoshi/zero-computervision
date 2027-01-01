@@ -131,7 +131,49 @@ static const struct wl_output_listener output_listener = {
     .description = output_handle_description
 };
 
+// getting info from windows
+static void session_handle_buffer_size(
+    void *data,
+    struct ext_image_copy_capture_session_v1 *session,
+    uint32_t width,
+    uint32_t height
+){
+    printf("Buffer width: %u", width);
+    printf("Buffer height: %u", height);
+}
+// format for memory buffers
+static void session_handle_shm_format(void *data,
+                                    struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1,
+                                    uint32_t format){
+    printf("Format: %u", format);
+}
 
+// handle device buffers
+static void session_handle_dmabuf_device(void *data,
+			      struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1,
+			      struct wl_array *device){
+   // pass 
+}
+
+// format used for device buffersj
+void session_handle_dmabuf_format(void *data,
+			      struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1,
+			      uint32_t format,
+			      struct wl_array *modifiers){
+    // pass
+}
+
+// all constraints sent
+void session_handle_done(void *data,
+		     struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
+    printf("Buffer reqs recieved.");
+}
+
+
+void session_handle_stopped(void *data,
+			struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1){
+    printf("Capture session stopped.");
+}
 
 int main(int argc, char *argv[]){
     // helper function from way-land cli
