@@ -10,6 +10,12 @@
 static struct wl_output *monitors[2];
 static struct wl_output *selectedMonitor = NULL;
 static int monitorCount = 0;
+static uint32_t bufferWidth = 0;
+static uint32_t bufferHeight = 0;
+static int formatSupported = 0;
+static int bufferReady = 0;
+static struct wl_shm *shm = NULL;
+
 
 // monitor to capture
 static struct ext_output_image_capture_source_manager_v1 *sourceManager = NULL;
@@ -25,7 +31,11 @@ static struct ext_image_copy_capture_session_v1 *captureSession = NULL;
 
 // remove registry
 static void registry_handle_global_remove(void *data, struct wl_registry *registry, uint32_t name){
-    // blank
+    // does this have access to wayland shared mem
+    if (strcmp(interface, "wl_shm") == 0) {
+        shm = wl_registry_bind(registry, name,
+                            &wl_shm_interface, 1);
+    }
 }
 // add registry
 static void registry_handle_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version){
@@ -141,12 +151,17 @@ static void session_handle_buffer_size(
 ){
     printf("\nBuffer width: %u", width);
     printf("\nBuffer height: %u", height);
+    bufferWidth = width;
+    bufferHeight = height; 
 }
 // format for memory buffers
 static void session_handle_shm_format(void *data,
                                     struct ext_image_copy_capture_session_v1 *ext_image_copy_capture_session_v1,
                                     uint32_t format){
     printf("\nFormat: %u", format);
+    if (format == WL_SHM_FORMAT_XRGB8888) {
+        formatSupported = 1;
+    }
 }
 
 // handle device buffers
@@ -284,7 +299,12 @@ int main(int argc, char *argv[]){
     if(captureSource != NULL){
         ext_image_capture_source_v1_destroy(captureSource);
     }
-    
+   
+    // destroy shared memory holds
+    if (shm != NULL) {
+        wl_shm_destroy(shm);
+    }
+
 
     // display the monitor and exit.
     wl_display_disconnect(display);
